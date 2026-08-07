@@ -15,6 +15,9 @@ from app.db.session import Base, engine
 from app.models import meeting  
 from app.api import health, meetings
 
+from app.models import user
+from app.api import auth
+
 settings = get_settings()
 
 Path(settings.audio_storage_dir).mkdir(parents=True, exist_ok=True)
@@ -37,17 +40,36 @@ app.add_middleware(
 
 app.include_router(health.router, prefix="/api")
 app.include_router(meetings.router, prefix="/api")
+app.include_router(auth.router, prefix="/api")
 
 
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend" / "templates"
 
-
 @app.get("/", response_class=HTMLResponse)
 def root():
-    html_path = FRONTEND_DIR / "index.html"
+    html_path = FRONTEND_DIR / "landing.html"
     return HTMLResponse(content=html_path.read_text(encoding="utf-8"))
-
 
 @app.get("/api")
 def api_info():
     return {"message": "Meeting Summarizer API is running. See /docs for API documentation."}
+
+@app.get("/signup", response_class=HTMLResponse)
+def signup_page():
+    html_path = FRONTEND_DIR / "signup.html"
+    return HTMLResponse(content=html_path.read_text(encoding="utf-8"))
+
+@app.get("/login", response_class=HTMLResponse)
+def login_page():
+    html_path = FRONTEND_DIR / "login.html"
+    return HTMLResponse(content=html_path.read_text(encoding="utf-8"))    
+
+@app.get("/dashboard", response_class=HTMLResponse)
+def dashboard_page():
+    html_path = FRONTEND_DIR / "dashboard.html"
+    return HTMLResponse(content=html_path.read_text(encoding="utf-8"))
+
+@app.get("/history", response_class=HTMLResponse)
+def history_page():
+    html_path = FRONTEND_DIR / "history.html"
+    return HTMLResponse(content=html_path.read_text(encoding="utf-8"))

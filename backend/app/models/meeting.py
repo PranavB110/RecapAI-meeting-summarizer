@@ -3,6 +3,7 @@ import enum
 import uuid
 from datetime import datetime, timezone
 
+from sqlalchemy import Column, String, Text, DateTime, Enum, ForeignKey
 from sqlalchemy import Column, String, Text, DateTime, Enum
 from app.db.session import Base
 
@@ -28,6 +29,7 @@ class Meeting(Base):
     __tablename__ = "meetings"
 
     id = Column(String, primary_key=True, default=_uuid)
+    user_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
     original_filename = Column(String, nullable=False)
     audio_path = Column(String, nullable=False)
 

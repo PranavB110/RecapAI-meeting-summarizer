@@ -5,8 +5,10 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFi
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.deps import get_current_user
 from app.db.session import get_db
 from app.models.meeting import Meeting
+from app.models.user import User
 from app.schemas.meeting import MeetingCreatedResponse, MeetingDetailResponse, MeetingListItem
 from app.services.meeting_service import (
     create_meeting_record,
@@ -24,6 +26,7 @@ def upload_meeting(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Upload a meeting audio file. Processing (transcription + summarization)
@@ -40,7 +43,7 @@ def upload_meeting(
         )
 
     audio_path, original_filename = save_uploaded_audio(file, settings)
-    meeting = create_meeting_record(db, audio_path, original_filename)
+    meeting = create_meeting_record(db, audio_path, original_filename, current_user.id)
 
     background_tasks.add_task(process_meeting, meeting.id, db, settings)
 
@@ -52,9 +55,17 @@ def upload_meeting(
 
 
 @router.get("/{meeting_id}", response_model=MeetingDetailResponse)
-def get_meeting(meeting_id: str, db: Session = Depends(get_db)):
+def get_meeting(
+    meeting_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """Poll this endpoint to check processing status and retrieve results."""
-    meeting = db.query(Meeting).filter(Meeting.id == meeting_id).first()
+    meeting = (
+        db.query(Meeting)
+        .filter(Meeting.id == meeting_id, Meeting.user_id == current_user.id)
+        .first()
+    )
     if meeting is None:
         raise HTTPException(status_code=404, detail="Meeting not found")
 
@@ -75,7 +86,15 @@ def get_meeting(meeting_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("", response_model=list[MeetingListItem])
-def list_meetings(db: Session = Depends(get_db)):
-    """List all meetings, most recent first."""
-    meetings = db.query(Meeting).order_by(Meeting.created_at.desc()).all()
+def list_meetings(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """List the logged-in user's meetings, most recent first."""
+    meetings = (
+        db.query(Meeting)
+        .filter(Meeting.user_id == current_user.id)
+        .order_by(Meeting.created_at.desc())
+        .all()
+    )
     return meetings

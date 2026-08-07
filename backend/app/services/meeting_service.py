@@ -5,6 +5,7 @@ audio file -> transcription -> summarization -> persisted result.
 Kept separate from the API layer so the pipeline logic is testable and
 reusable independent of HTTP/FastAPI concerns.
 """
+import os
 import json
 import shutil
 import uuid
@@ -31,8 +32,9 @@ def save_uploaded_audio(upload_file, settings: Settings) -> tuple[str, str]:
     return str(destination), original_filename
 
 
-def create_meeting_record(db: Session, audio_path: str, original_filename: str) -> Meeting:
+def create_meeting_record(db: Session, audio_path: str, original_filename: str, user_id: str) -> Meeting:
     meeting = Meeting(
+        user_id=user_id,
         original_filename=original_filename,
         audio_path=audio_path,
         status=MeetingStatus.UPLOADED,
@@ -67,9 +69,6 @@ def process_meeting(meeting_id: str, db: Session, settings: Settings) -> None:
         db.commit()
 
         # --- Summarization ---
-        meeting.status = MeetingStatus.SUMMARIZING
-        db.commit()
-
         llm_provider = get_llm_provider(settings)
         summary_result = llm_provider.summarize(transcription.text)
 
@@ -79,6 +78,15 @@ def process_meeting(meeting_id: str, db: Session, settings: Settings) -> None:
         meeting.llm_provider_used = settings.llm_provider
         meeting.status = MeetingStatus.COMPLETED
         db.commit()
+
+        # Everything (transcript, summary, decisions, action items) is now
+        # saved in the database — the audio file has served its purpose.
+        # Delete it to avoid accumulating files on disk.
+        try:
+            if os.path.exists(meeting.audio_path):
+                os.remove(meeting.audio_path)
+        except OSError as cleanup_err:
+            print(f"Warning: could not delete audio file {meeting.audio_path}: {cleanup_err}")
 
     except Exception as exc:
         meeting.status = MeetingStatus.FAILED

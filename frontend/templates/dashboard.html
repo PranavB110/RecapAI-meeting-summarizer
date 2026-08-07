@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — RecapAI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1B1D22;
+    --surface: #23262E;
+    --surface-2: #2C2F39;
+    --border: #33363F;
+    --text: #F3F1EC;
+    --text-muted: #9CA0AC;
+    --accent-amber: #E8A33D;
+    --accent-blue: #7C93FF;
+    --accent-mint: #6FCF97;
+    --accent-red: #E06767;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  h1, h2 { font-family: 'Fraunces', serif; font-weight: 500; letter-spacing: -0.01em; }
+
+  a { color: inherit; text-decoration: none; }
+
+  .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .content-wrap { max-width: 720px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---------- Nav ---------- */
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 600;
+  }
+
+  .logo-mark {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, var(--accent-amber), #C97A1F);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .logo-mark svg { width: 15px; height: 15px; }
+
+  .nav-right { display: flex; align-items: center; gap: 16px; }
+
+  .nav-link {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: color 0.15s ease;
+  }
+  .nav-link:hover { color: var(--text); }
+  .nav-link.active { color: var(--accent-amber); }
+
+  .user-name {
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  .logout-btn {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    padding: 7px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    background: transparent;
+    font-family: 'Inter', sans-serif;
+    transition: all 0.15s ease;
+  }
+  .logout-btn:hover { color: var(--text); border-color: var(--accent-red); }
+
+  /* ---------- Page head ---------- */
+  .page-head { margin-bottom: 28px; }
+  .page-head h1 { font-size: 26px; margin-bottom: 6px; }
+  .page-head p { color: var(--text-muted); font-size: 14.5px; }
+
+  /* ---------- Cards ---------- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .dropzone {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--accent-amber);
+    background: rgba(232, 163, 61, 0.04);
+  }
+  .dropzone strong { font-size: 15px; }
+  .dropzone p { margin: 8px 0 0; color: var(--text-muted); font-size: 13px; }
+  input[type="file"] { display: none; }
+
+  button.primary-btn {
+    background: var(--accent-amber);
+    color: #1B1D22;
+    border: none;
+    padding: 12px 22px;
+    border-radius: 8px;
+    font-size: 14.5px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    margin-top: 16px;
+    transition: background 0.15s ease, opacity 0.15s ease;
+  }
+  button.primary-btn:hover { background: #F0AF4E; }
+  button.primary-btn:disabled { background: var(--surface-2); color: var(--text-muted); cursor: not-allowed; }
+
+  .status-row { display: flex; align-items: center; gap: 10px; margin-top: 18px; }
+  .status-badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .status-uploaded, .status-transcribing, .status-summarizing {
+    background: rgba(232, 163, 61, 0.12); color: var(--accent-amber);
+  }
+  .status-completed { background: rgba(111, 207, 151, 0.12); color: var(--accent-mint); }
+  .status-failed { background: rgba(224, 103, 103, 0.12); color: var(--accent-red); }
+
+  .status-detail { color: var(--text-muted); font-size: 13px; font-family: 'IBM Plex Mono', monospace; }
+
+  .section-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin: 0 0 10px;
+  }
+
+  .result-block { margin-bottom: 24px; }
+  .result-block:last-child { margin-bottom: 0; }
+
+  .summary-text { font-size: 14.5px; line-height: 1.65; }
+
+  .transcript-box {
+    white-space: pre-wrap;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text-muted);
+    max-height: 220px;
+    overflow-y: auto;
+    background: var(--surface-2);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+
+  ul.item-list { list-style: none; }
+  ul.item-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+  ul.item-list li::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent-blue);
+    margin-top: 8px;
+    flex-shrink: 0;
+  }
+
+  .hidden { display: none !important; }
+
+  .spinner {
+    border: 2.5px solid var(--border);
+    border-top: 2.5px solid var(--accent-amber);
+    border-radius: 50%;
+    width: 16px; height: 16px;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .empty-note {
+    color: var(--text-muted);
+    font-size: 13.5px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <nav>
+    <a href="/" class="logo">
+      <span class="logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 10V14M9 6V18M14 9V15M19 11V13" stroke="#1B1D22" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </span>
+      RecapAI
+    </a>
+    <div class="nav-right">
+      <a href="/dashboard" class="nav-link active">Upload</a>
+      <a href="/history" class="nav-link">History</a>
+      <span class="user-name" id="userName"></span>
+      <button class="logout-btn" id="logoutBtn">Log out</button>
+    </div>
+  </nav>
+</div>
+
+<div class="content-wrap">
+  <div class="page-head">
+    <h1>Upload a meeting</h1>
+    <p>Get a transcript, summary, and action items in a couple of minutes.</p>
+  </div>
+
+  <div class="card">
+    <div class="dropzone" id="dropzone">
+      <div id="dropzoneText">
+        <strong>Click to select an audio file</strong>
+        <p>MP3, WAV, M4A, MP4, WEBM, OGG</p>
+      </div>
+      <input type="file" id="fileInput" accept=".mp3,.wav,.m4a,.mp4,.webm,.ogg">
+    </div>
+    <button class="primary-btn" id="uploadBtn" disabled>Upload &amp; process</button>
+
+    <div class="status-row hidden" id="statusRow">
+      <div class="spinner" id="spinner"></div>
+      <span class="status-badge" id="statusBadge"></span>
+      <span class="status-detail" id="statusText"></span>
+    </div>
+  </div>
+
+  <div class="card hidden" id="resultsCard">
+    <div class="result-block">
+      <p class="section-title">Summary</p>
+      <p class="summary-text" id="summaryText"></p>
+    </div>
+    <div class="result-block">
+      <p class="section-title">Key decisions</p>
+      <ul class="item-list" id="decisionsList"></ul>
+    </div>
+    <div class="result-block">
+      <p class="section-title">Action items</p>
+      <ul class="item-list" id="actionsList"></ul>
+    </div>
+    <div class="result-block">
+      <p class="section-title">Full transcript</p>
+      <div class="transcript-box" id="transcriptText"></div>
+    </div>
+  </div>
+</div>
+<!-- closes .content-wrap -->
+
+<script>
+// ---------- Auth guard ----------
+const token = localStorage.getItem('access_token');
+if (!token) {
+  window.location.href = '/login';
+}
+document.getElementById('userName').textContent = localStorage.getItem('user_name') || '';
+
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  localStorage.removeItem('access_token');
+  localStorage.removeItem('user_name');
+  window.location.href = '/login';
+});
+
+function authHeaders(extra = {}) {
+  return Object.assign({ 'Authorization': 'Bearer ' + token }, extra);
+}
+
+// If the token is invalid/expired, any API call below will 401 —
+// handled inline where each fetch happens.
+function handleAuthFailure(status) {
+  if (status === 401) {
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('user_name');
+    window.location.href = '/login';
+    return true;
+  }
+  return false;
+}
+
+// ---------- Upload + results (unchanged logic, now with auth header) ----------
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const uploadBtn = document.getElementById('uploadBtn');
+const statusRow = document.getElementById('statusRow');
+const statusBadge = document.getElementById('statusBadge');
+const statusText = document.getElementById('statusText');
+const spinner = document.getElementById('spinner');
+const resultsCard = document.getElementById('resultsCard');
+
+let selectedFile = null;
+let pollTimer = null;
+
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropzone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) {
+    fileInput.files = e.dataTransfer.files;
+    handleFileSelect();
+  }
+});
+fileInput.addEventListener('change', handleFileSelect);
+
+function handleFileSelect() {
+  if (fileInput.files.length) {
+    selectedFile = fileInput.files[0];
+    document.getElementById('dropzoneText').innerHTML =
+      `<strong>${selectedFile.name}</strong><p>${(selectedFile.size / 1024 / 1024).toFixed(2)} MB — click to change</p>`;
+    uploadBtn.disabled = false;
+  }
+}
+
+uploadBtn.addEventListener('click', async () => {
+  if (!selectedFile) return;
+  uploadBtn.disabled = true;
+  resultsCard.classList.add('hidden');
+  statusRow.classList.remove('hidden');
+  setStatus('uploaded', 'Uploading...');
+
+  const formData = new FormData();
+  formData.append('file', selectedFile);
+
+  try {
+    const res = await fetch('/api/meetings', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: formData,
+    });
+    if (handleAuthFailure(res.status)) return;
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.detail || 'Upload failed');
+    }
+    const data = await res.json();
+    pollStatus(data.id);
+  } catch (err) {
+    setStatus('failed', err.message);
+    uploadBtn.disabled = false;
+  }
+});
+
+function setStatus(status, text) {
+  statusBadge.textContent = status;
+  statusBadge.className = 'status-badge status-' + status;
+  statusText.textContent = text;
+  spinner.style.display = (status === 'completed' || status === 'failed') ? 'none' : 'block';
+}
+
+function pollStatus(meetingId) {
+  pollTimer = setInterval(async () => {
+    const res = await fetch(`/api/meetings/${meetingId}`, { headers: authHeaders() });
+    if (handleAuthFailure(res.status)) { clearInterval(pollTimer); return; }
+    const data = await res.json();
+    setStatus(data.status, `Meeting ID: ${meetingId.slice(0, 8)}...`);
+
+    if (data.status === 'completed') {
+      clearInterval(pollTimer);
+      uploadBtn.disabled = false;
+      showResults(data);
+    } else if (data.status === 'failed') {
+      clearInterval(pollTimer);
+      uploadBtn.disabled = false;
+      setStatus('failed', data.error_message || 'Processing failed');
+    }
+  }, 2000);
+}
+
+function showResults(data) {
+  document.getElementById('summaryText').textContent = data.summary || '—';
+  document.getElementById('transcriptText').textContent = data.transcript || '—';
+
+  const decisionsList = document.getElementById('decisionsList');
+  decisionsList.innerHTML = (data.key_decisions || []).map(d => `<li>${escapeHtml(d)}</li>`).join('') || '<li class="empty-note">None identified</li>';
+
+  const actionsList = document.getElementById('actionsList');
+  actionsList.innerHTML = (data.action_items || []).map(a => `<li>${escapeHtml(a)}</li>`).join('') || '<li class="empty-note">None identified</li>';
+
+  resultsCard.classList.remove('hidden');
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+</script>
+</body>
+</html>

@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     app_host: str = "0.0.0.0"
     app_port: int = 8000
 
+    # --- Auth ---
+    secret_key: str = "dev-secret-change-me"
+    access_token_expire_minutes: int = 10080
+
     # --- Storage ---
     database_url: str = f"sqlite:///{PROJECT_ROOT / 'storage' / 'app.db'}"
     audio_storage_dir: str = str(PROJECT_ROOT / "storage" / "audio")
