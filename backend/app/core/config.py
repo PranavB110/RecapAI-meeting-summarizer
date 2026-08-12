@@ -46,11 +46,10 @@ class Settings(BaseSettings):
     tier: str = "free"
 
     # --- ASR ---
-    asr_engine: str = "faster_whisper"
-    whisper_model_size: str = "base"
+    asr_engine: str = "groq"
 
     # --- LLM ---
-    llm_provider: str = "ollama"
+    llm_provider: str = "gemini"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "llama3.1"
     groq_api_key: str | None = None
