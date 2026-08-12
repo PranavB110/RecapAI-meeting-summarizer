@@ -31,16 +31,16 @@ No manual note-taking. No re-listening to recordings to find who agreed to do wh
 
 ## ✨ Features
 
-- **Speech-to-text transcription** — powered by OpenAI's Whisper model, hosted via Groq for fast, free inference
-- **AI-generated summaries** — concise summary, key decisions, and action items, via Gemini
-- **🧠 RAG-based meeting Q&A** — ask natural-language questions about any completed meeting ("What did we decide about the launch date?") and get an answer grounded in that meeting's real transcript. Under the hood: the transcript is chunked, each chunk embedded, and stored as vectors in Postgres (`pgvector`); a question is embedded the same way, the most relevant chunks are retrieved by cosine similarity, and only those are sent to the LLM as context — so answers are text-generation *grounded in retrieval*, not hallucinated from the model's general knowledge
-- **Full authentication** — email/password signup & login, JWT sessions, bcrypt password hashing, and strict per-user data isolation enforced at the query level on every endpoint
-- **Meeting history** — every past meeting is saved and instantly viewable; opening one never re-triggers transcription or summarization, it just reads what's already stored
-- **No storage bloat** — uploaded audio is deleted automatically once processing completes; only the extracted text/embeddings are kept
-- **Config-switchable AI providers** — ASR, summarization, embeddings, and Q&A generation each sit behind an abstract interface with a config-driven factory; swapping models is a `.env` change, not a code change
-- **Full REST API** — usable independently of the UI, documented at `/docs`
-- **Automated tests + CI** — every push tested via GitHub Actions
-- **One-container Docker deploy** — a single FastAPI process serves both the API and the frontend; no separate frontend build or hosting step
+- 🎙️ **Speech-to-text transcription** — via Groq-hosted Whisper
+- 📋 **AI summaries** — summary, key decisions, action items, via Gemini
+- 🧠 **RAG-based meeting Q&A** — ask questions about a meeting, answered from its real transcript using vector search (`pgvector`) — not model guesswork
+- 🔐 **Auth + per-user data isolation** — JWT sessions, bcrypt hashing, enforced at the query level
+- 📚 **Instant meeting history** — no reprocessing, just reads stored results
+- 🧹 **No storage bloat** — audio deleted after processing
+- 🔀 **Config-switchable AI providers** — swap ASR/LLM/embedding models via `.env`
+- 📡 **Full REST API** — documented at `/docs`
+- ✅ **Tested + CI** — GitHub Actions on every push
+- 🐳 **One-container Docker deploy**
 
 ## 🎥 Demo
 
