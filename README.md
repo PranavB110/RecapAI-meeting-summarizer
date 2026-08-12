@@ -24,7 +24,6 @@ Upload a meeting recording → get back a full **transcript**, an **AI-generated
 No manual note-taking. No re-listening to recordings to find who agreed to do what. No forgetting what was said three meetings ago — just ask.
 
 **🔗 Live app: [https://recapai-m127.onrender.com](https://recapai-m127.onrender.com)**
-*(Free-tier hosting — the first request after a period of inactivity may take 30–60s to wake up.)*
 
 | Input | Output |
 |---|---|
