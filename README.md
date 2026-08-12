@@ -31,31 +31,27 @@ No manual note-taking. No re-listening to recordings to find who agreed to do wh
 
 ## ✨ Features
 
-- 🎙️ **Speech-to-text transcription** — via Groq-hosted Whisper
-- 📋 **AI summaries** — summary, key decisions, action items, via Gemini
-- 🧠 **RAG-based meeting Q&A** — ask questions about a meeting, answered from its real transcript using vector search (`pgvector`) — not model guesswork
-- 🔐 **Auth + per-user data isolation** — JWT sessions, bcrypt hashing, enforced at the query level
-- 📚 **Instant meeting history** — no reprocessing, just reads stored results
-- 🧹 **No storage bloat** — audio deleted after processing
-- 🔀 **Config-switchable AI providers** — swap ASR/LLM/embedding models via `.env`
-- 📡 **Full REST API** — documented at `/docs`
-- ✅ **Tested + CI** — GitHub Actions on every push
-- 🐳 **One-container Docker deploy**
-
-## 🎥 Demo
-
-📹 *Demo video: [add link here]*
+- **Speech-to-text transcription** — via Groq-hosted Whisper
+- **AI summaries** — summary, key decisions, action items, via Gemini
+- **RAG-based meeting Q&A** — ask questions about a meeting, answered from its real transcript using vector search (`pgvector`) — not model guesswork
+- **Auth + per-user data isolation** — JWT sessions, bcrypt hashing, enforced at the query level
+- **Instant meeting history** — no reprocessing, just reads stored results
+- **No storage bloat** — audio deleted after processing
+- **Config-switchable AI providers** — swap ASR/LLM/embedding models via `.env`
+- **Full REST API** — documented at `/docs`
+- **Tested + CI** — GitHub Actions on every push
+- **One-container Docker deploy**
 
 ## 🏗️ Architecture
 
 ```
-                    ┌─────────────┐
-                    │   Browser    │
-                    │ (HTML/CSS/JS)│
+                    ┌─────────────-┐
+                    │  Browser     │
+                    │(HTML/CSS/JS) │
                     └──────┬───────┘
                            │  HTTP + JWT
                            ▼
-                 ┌───────────────────┐
+                 ┌-───────────────────-┐
                  │   FastAPI Backend   │
                  │  (single container) │
                  └─────────┬───────────┘
@@ -63,9 +59,9 @@ No manual note-taking. No re-listening to recordings to find who agreed to do wh
        ┌───────────────────┼───────────────────┐
        ▼                   ▼                   ▼
 ┌─────────────┐   ┌─────────────────┐   ┌──────────────────┐
-│ Groq Whisper │   │  Gemini          │   │  Neon Postgres    │
-│ (ASR /       │   │  (summarize /    │   │  + pgvector        │
-│ transcribe)  │   │   embed / answer)│   │  (data + vectors)  │
+│ Groq Whisper│   │  Gemini         │   │  Neon Postgres   │
+│ (ASR /      │   │  (summarize /   │   │  + pgvector      │
+│ transcribe) │   │  embed / answer)│   │  (data + vectors)│
 └─────────────┘   └─────────────────┘   └──────────────────┘
 ```
 
