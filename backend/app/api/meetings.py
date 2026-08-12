@@ -16,6 +16,13 @@ from app.services.meeting_service import (
     save_uploaded_audio,
 )
 
+from sqlalchemy import select
+
+from app.models.meeting_chunk import MeetingChunk
+from app.providers.embedding.factory import get_embedding_provider
+from app.providers.qa.factory import get_qa_provider
+from app.schemas.ask import AskRequest, AskResponse
+
 router = APIRouter(prefix="/meetings", tags=["meetings"])
 
 ALLOWED_EXTENSIONS = {".mp3", ".wav", ".m4a", ".mp4", ".webm", ".ogg"}
@@ -84,6 +91,54 @@ def get_meeting(
         updated_at=meeting.updated_at,
     )
 
+@router.post("/{meeting_id}/ask", response_model=AskResponse)
+def ask_meeting(
+    meeting_id: str,
+    payload: AskRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Ask a question about a specific meeting, answered via RAG over its transcript chunks."""
+    settings = get_settings()
+
+    meeting = (
+        db.query(Meeting)
+        .filter(Meeting.id == meeting_id, Meeting.user_id == current_user.id)
+        .first()
+    )
+    if meeting is None:
+        raise HTTPException(status_code=404, detail="Meeting not found")
+
+    if meeting.status.value != "completed":
+        raise HTTPException(
+            status_code=400,
+            detail="This meeting hasn't finished processing yet — no transcript available to search.",
+        )
+
+    # Embed the question, then find the most relevant chunks for THIS meeting only.
+    embedding_provider = get_embedding_provider(settings)
+    question_vector = embedding_provider.embed(payload.question)
+
+    top_chunks = (
+        db.query(MeetingChunk)
+        .filter(MeetingChunk.meeting_id == meeting_id)
+        .order_by(MeetingChunk.embedding.cosine_distance(question_vector))
+        .limit(5)
+        .all()
+    )
+
+    if not top_chunks:
+        raise HTTPException(
+            status_code=400,
+            detail="No searchable content found for this meeting yet.",
+        )
+
+    context_texts = [chunk.chunk_text for chunk in top_chunks]
+
+    qa_provider = get_qa_provider(settings)
+    answer = qa_provider.answer(payload.question, context_texts)
+
+    return AskResponse(question=payload.question, answer=answer)
 
 @router.get("", response_model=list[MeetingListItem])
 def list_meetings(

@@ -88,7 +88,40 @@ def process_meeting(meeting_id: str, db: Session, settings: Settings) -> None:
         except OSError as cleanup_err:
             print(f"Warning: could not delete audio file {meeting.audio_path}: {cleanup_err}")
 
+        # --- Chunk + embed transcript for RAG Q&A ---
+        generate_and_store_chunks(meeting, db, settings)
+
     except Exception as exc:
         meeting.status = MeetingStatus.FAILED
         meeting.error_message = str(exc)
         db.commit()
+
+
+def generate_and_store_chunks(meeting: Meeting, db: Session, settings: Settings) -> None:
+    """
+    Splits the meeting's transcript into chunks, embeds each one via Gemini,
+    and stores them for later retrieval (RAG Q&A). Runs once, after a
+    meeting reaches COMPLETED.
+    """
+    from app.models.meeting_chunk import MeetingChunk
+    from app.providers.embedding.factory import get_embedding_provider
+    from app.services.chunking import chunk_text
+
+    if not meeting.transcript:
+        return
+
+    chunks = chunk_text(meeting.transcript)
+    if not chunks:
+        return
+
+    embedding_provider = get_embedding_provider(settings)
+    vectors = embedding_provider.embed_batch(chunks)
+
+    for index, (chunk, vector) in enumerate(zip(chunks, vectors)):
+        db.add(MeetingChunk(
+            meeting_id=meeting.id,
+            chunk_index=index,
+            chunk_text=chunk,
+            embedding=vector,
+        ))
+    db.commit()

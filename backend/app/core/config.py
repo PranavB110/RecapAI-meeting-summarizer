@@ -22,6 +22,11 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    # --- Embeddings (RAG) ---
+    embedding_provider: str = "gemini"
+    qa_provider: str = "gemini"
+    gemini_api_key: str | None = None
+
     # --- App ---
     app_env: str = "development"
     app_host: str = "0.0.0.0"
