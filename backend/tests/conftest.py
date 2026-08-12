@@ -18,13 +18,50 @@ os.environ["DATABASE_URL"] = f"sqlite:///{_test_db_path}"
 
 from fastapi.testclient import TestClient  # noqa: E402
 from app.main import app  # noqa: E402
-from app.db.session import engine  # noqa: E402
+from app.db.session import engine, SessionLocal  # noqa: E402
+from app.core.security import hash_password  # noqa: E402
+from app.models.user import User  # noqa: E402
 
 
 @pytest.fixture()
 def client():
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture(scope="session")
+def auth_headers():
+    """
+    Creates one test user for the whole test session (via the real signup
+    endpoint) and returns an Authorization header usable on any protected route.
+    """
+    with TestClient(app) as test_client:
+        response = test_client.post(
+            "/api/auth/signup",
+            json={"name": "Test User", "email": "api-tests@example.com", "password": "testpass123"},
+        )
+        token = response.json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture(scope="session")
+def test_user_id():
+    """
+    Creates one test user directly in the DB (not via the API), for tests
+    that call service-layer functions directly rather than HTTP routes.
+    """
+    db = SessionLocal()
+    user = User(
+        name="Pipeline Test User",
+        email="pipeline-tests@example.com",
+        hashed_password=hash_password("testpass123"),
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    user_id = user.id
+    db.close()
+    return user_id
 
 
 @pytest.fixture(autouse=True, scope="session")

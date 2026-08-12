@@ -219,6 +219,76 @@
   .empty-note { color: var(--text-muted); font-size: 13.5px; }
 
   .hidden { display: none !important; }
+
+  /* ---------- Ask box ---------- */
+  .ask-card { margin-top: 20px; }
+
+  .ask-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .ask-row input {
+    flex: 1;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 14px;
+    font-size: 14px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    transition: border-color 0.15s ease;
+  }
+  .ask-row input::placeholder { color: #5C6070; }
+  .ask-row input:focus { outline: none; border-color: var(--accent-amber); }
+
+  .ask-btn {
+    background: var(--accent-amber);
+    color: #1B1D22;
+    border: none;
+    padding: 11px 22px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: background 0.15s ease, opacity 0.15s ease;
+    flex-shrink: 0;
+  }
+  .ask-btn:hover { background: #F0AF4E; }
+  .ask-btn:disabled { background: var(--surface-2); color: var(--text-muted); cursor: not-allowed; }
+
+  .ask-answer-block {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .ask-question {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--accent-blue);
+    margin-bottom: 10px;
+  }
+  .ask-question::before { content: '"'; }
+  .ask-question::after { content: '"'; }
+
+  .ask-answer {
+    font-size: 14.5px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+  }
+
+  .ask-error {
+    margin-top: 14px;
+    font-size: 13.5px;
+    color: var(--accent-red);
+  }
+
+  .ask-unavailable-note {
+    color: var(--text-muted);
+    font-size: 14px;
+  }
 </style>
 </head>
 <body>
@@ -290,6 +360,24 @@
         <div class="transcript-box" id="transcriptText"></div>
       </div>
     </div>
+
+    <div class="card ask-card" id="askCard">
+      <p class="section-title">Ask about this meeting</p>
+      <div class="ask-row">
+        <input type="text" id="askInput" placeholder="e.g. What did we decide about the launch date?" autocomplete="off">
+        <button id="askBtn" class="ask-btn">Ask</button>
+      </div>
+      <div id="askAnswerBlock" class="ask-answer-block hidden">
+        <p class="ask-question" id="askQuestionEcho"></p>
+        <p class="ask-answer" id="askAnswerText"></p>
+      </div>
+      <p id="askError" class="ask-error hidden"></p>
+    </div>
+
+    <div class="card ask-card hidden" id="askUnavailableCard">
+      <p class="section-title">Ask about this meeting</p>
+      <p class="ask-unavailable-note" id="askUnavailableNote"></p>
+    </div>
   </div>
 
 </div>
@@ -308,8 +396,8 @@ document.getElementById('logoutBtn').addEventListener('click', () => {
   window.location.href = '/login';
 });
 
-function authHeaders() {
-  return { 'Authorization': 'Bearer ' + token };
+function authHeaders(extra = {}) {
+  return Object.assign({ 'Authorization': 'Bearer ' + token }, extra);
 }
 
 function handleAuthFailure(status) {
@@ -328,6 +416,8 @@ const detailView = document.getElementById('detailView');
 const loadingNote = document.getElementById('loadingNote');
 const meetingListEl = document.getElementById('meetingList');
 const emptyState = document.getElementById('emptyState');
+
+let currentMeetingId = null;
 
 function showList() {
   detailView.classList.add('hidden');
@@ -391,6 +481,22 @@ async function openMeeting(meetingId) {
   const actionsList = document.getElementById('actionsList');
   actionsList.innerHTML = (data.action_items || []).map(a => `<li>${escapeHtml(a)}</li>`).join('') || '<li class="empty-note">None identified</li>';
 
+  // Ask box only makes sense once a transcript actually exists to search.
+  currentMeetingId = meetingId;
+  resetAskBox();
+  if (data.status === 'completed') {
+    document.getElementById('askCard').classList.remove('hidden');
+    document.getElementById('askUnavailableCard').classList.add('hidden');
+  } else {
+    document.getElementById('askCard').classList.add('hidden');
+    const unavailableCard = document.getElementById('askUnavailableCard');
+    const note = document.getElementById('askUnavailableNote');
+    note.textContent = data.status === 'failed'
+      ? "This meeting's processing failed, so there's no transcript to ask about."
+      : "This meeting is still processing — you'll be able to ask questions once it's completed.";
+    unavailableCard.classList.remove('hidden');
+  }
+
   listView.classList.add('hidden');
   detailView.classList.remove('hidden');
   history.pushState({}, '', `/history?id=${meetingId}`);
@@ -406,6 +512,64 @@ function escapeHtml(str) {
   div.textContent = str;
   return div.innerHTML;
 }
+
+// ---------- Ask about this meeting ----------
+const askInput = document.getElementById('askInput');
+const askBtn = document.getElementById('askBtn');
+const askAnswerBlock = document.getElementById('askAnswerBlock');
+const askQuestionEcho = document.getElementById('askQuestionEcho');
+const askAnswerText = document.getElementById('askAnswerText');
+const askError = document.getElementById('askError');
+
+function resetAskBox() {
+  askInput.value = '';
+  askAnswerBlock.classList.add('hidden');
+  askError.classList.add('hidden');
+  askBtn.disabled = false;
+  askBtn.textContent = 'Ask';
+}
+
+async function submitAsk() {
+  const question = askInput.value.trim();
+  if (!question || !currentMeetingId) return;
+
+  askError.classList.add('hidden');
+  askBtn.disabled = true;
+  askBtn.textContent = 'Thinking...';
+
+  try {
+    const res = await fetch(`/api/meetings/${currentMeetingId}/ask`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ question }),
+    });
+    if (handleAuthFailure(res.status)) return;
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      askError.textContent = data.detail || 'Something went wrong answering that.';
+      askError.classList.remove('hidden');
+      askAnswerBlock.classList.add('hidden');
+      return;
+    }
+
+    askQuestionEcho.textContent = data.question;
+    askAnswerText.textContent = data.answer;
+    askAnswerBlock.classList.remove('hidden');
+  } catch (err) {
+    askError.textContent = 'Could not reach the server. Check your connection and try again.';
+    askError.classList.remove('hidden');
+  } finally {
+    askBtn.disabled = false;
+    askBtn.textContent = 'Ask';
+  }
+}
+
+askBtn.addEventListener('click', submitAsk);
+askInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') submitAsk();
+});
 
 // ---------- Init ----------
 loadMeetings();

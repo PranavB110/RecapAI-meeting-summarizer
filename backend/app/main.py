@@ -17,6 +17,7 @@ from app.api import health, meetings
 
 from app.models import user
 from app.api import auth
+from app.models import meeting_chunk
 
 settings = get_settings()
 
