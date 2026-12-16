@@ -13,7 +13,7 @@ from fastapi.responses import HTMLResponse
 from app.core.config import get_settings
 from app.db.session import Base, engine
 from app.models import meeting  
-from app.api import health, meetings
+from app.api import health, meetings, live
 
 from app.models import user
 from app.api import auth
@@ -42,6 +42,7 @@ app.add_middleware(
 app.include_router(health.router, prefix="/api")
 app.include_router(meetings.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
+app.include_router(live.router, prefix="/api")
 
 
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend" / "templates"
