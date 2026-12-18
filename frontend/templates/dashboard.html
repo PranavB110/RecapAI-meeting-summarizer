@@ -244,6 +244,100 @@
     background: rgba(232, 163, 61, 0.16);
     border-color: var(--accent-amber);
   }
+
+  /* ---------- Upload / live mode ---------- */
+  .mode-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 4px;
+    background: var(--surface-2);
+    border-radius: 9px;
+    margin-bottom: 20px;
+  }
+  .mode-tab {
+    flex: 1;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .mode-tab:hover { color: var(--text); }
+  .mode-tab.active { background: var(--surface); color: var(--accent-amber); }
+
+  .live-field { margin-bottom: 16px; }
+  .live-field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+  .live-field select,
+  .live-field input[type="text"] {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 14px;
+    font-size: 14px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+  }
+  .live-field select:focus,
+  .live-field input[type="text"]:focus { outline: none; border-color: var(--accent-amber); }
+  .live-field input::placeholder { color: #5C6070; }
+
+  .live-hint { font-size: 12.5px; color: var(--text-muted); line-height: 1.6; margin-top: 8px; }
+
+  .live-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .live-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent-red);
+  }
+  .live-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent-red);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.8); } }
+  @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+
+  .live-timer { font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--text-muted); }
+  .live-transcript { min-height: 140px; max-height: 280px; }
+  .live-empty { color: #5C6070; }
+  .live-warning { margin-top: 12px; font-size: 13px; color: var(--accent-red); }
+
+  button.danger-btn {
+    background: transparent;
+    color: var(--accent-red);
+    border: 1px solid rgba(224, 103, 103, 0.5);
+    padding: 12px 22px;
+    border-radius: 8px;
+    font-size: 14.5px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    margin-top: 16px;
+    transition: background 0.15s ease;
+  }
+  button.danger-btn:hover { background: rgba(224, 103, 103, 0.1); }
+  button.danger-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .status-transcribed { background: rgba(232, 163, 61, 0.12); color: var(--accent-amber); }
 </style>
 </head>
 <body>
@@ -269,19 +363,58 @@
 
 <div class="content-wrap">
   <div class="page-head">
-    <h1>Upload a meeting</h1>
-    <p>Get a transcript, summary, and action items in a couple of minutes.</p>
+    <h1>Add a meeting</h1>
+    <p>Upload a recording, or transcribe a meeting live as it happens.</p>
   </div>
 
   <div class="card">
-    <div class="dropzone" id="dropzone">
-      <div id="dropzoneText">
-        <strong>Click to select an audio file</strong>
-        <p>MP3, WAV, M4A, MP4, WEBM, OGG</p>
-      </div>
-      <input type="file" id="fileInput" accept=".mp3,.wav,.m4a,.mp4,.webm,.ogg">
+    <div class="mode-tabs">
+      <button type="button" class="mode-tab active" id="tabUpload">Upload recording</button>
+      <button type="button" class="mode-tab" id="tabLive">Live from meeting</button>
     </div>
-    <button class="primary-btn" id="uploadBtn" disabled>Upload &amp; process</button>
+
+    <div id="uploadPanel">
+      <div class="dropzone" id="dropzone">
+        <div id="dropzoneText">
+          <strong>Click to select an audio file</strong>
+          <p>MP3, WAV, M4A, MP4, WEBM, OGG</p>
+        </div>
+        <input type="file" id="fileInput" accept=".mp3,.wav,.m4a,.mp4,.webm,.ogg">
+      </div>
+      <button class="primary-btn" id="uploadBtn" disabled>Upload &amp; process</button>
+    </div>
+
+    <div id="livePanel" class="hidden">
+      <div id="liveSetup">
+        <div class="live-field">
+          <label for="liveSource">Audio source</label>
+          <select id="liveSource">
+            <option value="mic">Microphone only</option>
+            <option value="tab">Meeting tab audio only</option>
+            <option value="both">Microphone + meeting tab (online meetings)</option>
+          </select>
+        </div>
+        <div class="live-field">
+          <label for="liveTitle">Meeting title (optional)</label>
+          <input type="text" id="liveTitle" maxlength="120" placeholder="e.g. Weekly product sync">
+        </div>
+        <p class="live-hint" id="liveHint"></p>
+        <p class="live-hint">Only transcribe meetings where everyone knows it is being recorded.</p>
+        <button class="primary-btn" id="liveStartBtn">Start live transcription</button>
+        <p class="live-warning hidden" id="liveSetupError"></p>
+      </div>
+
+      <div id="liveActive" class="hidden">
+        <div class="live-bar">
+          <span class="live-badge"><span class="live-dot"></span>Live</span>
+          <span class="live-timer" id="liveTimer">00:00</span>
+        </div>
+        <div class="transcript-box live-transcript" id="liveTranscript"></div>
+        <p class="live-hint">New text appears about every 15 seconds.</p>
+        <p class="live-warning hidden" id="liveWarning"></p>
+        <button class="danger-btn" id="liveEndBtn">End meeting &amp; summarize</button>
+      </div>
+    </div>
 
     <div class="status-row hidden" id="statusRow">
       <div class="spinner" id="spinner"></div>
@@ -344,7 +477,7 @@ function handleAuthFailure(status) {
   return false;
 }
 
-// ---------- Upload + results (unchanged logic, now with auth header) ----------
+// ---------- Upload + results (now with auth header) ----------
 const dropzone = document.getElementById('dropzone');
 const fileInput = document.getElementById('fileInput');
 const uploadBtn = document.getElementById('uploadBtn');
@@ -416,6 +549,7 @@ function setStatus(status, text) {
 }
 
 function pollStatus(meetingId) {
+  clearInterval(pollTimer);
   pollTimer = setInterval(async () => {
     const res = await fetch(`/api/meetings/${meetingId}`, { headers: authHeaders() });
     if (handleAuthFailure(res.status)) { clearInterval(pollTimer); return; }
@@ -424,12 +558,14 @@ function pollStatus(meetingId) {
 
     if (data.status === 'completed') {
       clearInterval(pollTimer);
-      uploadBtn.disabled = false;
+      uploadBtn.disabled = !selectedFile;
       showResults(data);
+      liveProcessingDone();
     } else if (data.status === 'failed') {
       clearInterval(pollTimer);
-      uploadBtn.disabled = false;
+      uploadBtn.disabled = !selectedFile;
       setStatus('failed', data.error_message || 'Processing failed');
+      liveProcessingDone();
     }
   }, 2000);
 }
@@ -458,6 +594,340 @@ function escapeHtml(str) {
   div.textContent = str;
   return div.innerHTML;
 }
+
+// =====================================================================
+// Live from meeting
+// =====================================================================
+const tabUpload = document.getElementById('tabUpload');
+const tabLive = document.getElementById('tabLive');
+const uploadPanel = document.getElementById('uploadPanel');
+const livePanel = document.getElementById('livePanel');
+
+const liveSetup = document.getElementById('liveSetup');
+const liveActive = document.getElementById('liveActive');
+const liveSource = document.getElementById('liveSource');
+const liveTitle = document.getElementById('liveTitle');
+const liveHint = document.getElementById('liveHint');
+const liveStartBtn = document.getElementById('liveStartBtn');
+const liveSetupError = document.getElementById('liveSetupError');
+const liveTimer = document.getElementById('liveTimer');
+const liveTranscript = document.getElementById('liveTranscript');
+const liveWarning = document.getElementById('liveWarning');
+const liveEndBtn = document.getElementById('liveEndBtn');
+
+const SEGMENT_MS = 15000; // length of each audio segment sent for transcription
+
+const SOURCE_HINTS = {
+  mic: 'Records your microphone. Best for in-person meetings.',
+  tab: 'In the browser prompt, choose the meeting tab and tick "Also share tab audio". Works in Chrome and Edge on desktop.',
+  both: 'Records your voice and the other people in the meeting. In the browser prompt, choose the meeting tab and tick "Also share tab audio". Use headphones so speaker sound does not echo into your microphone.',
+};
+
+const hasRecorder = typeof MediaRecorder !== 'undefined' &&
+  !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+const canShareTab = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+
+let liveState = 'idle'; // idle | live | ending | processing
+let liveMeetingId = null;
+let liveStreams = [];
+let liveAudioCtx = null;
+let recordStream = null;
+let currentRecorder = null;
+let segmentTimer = null;
+let timerInterval = null;
+let startedAt = 0;
+let segmentIndex = 0;
+let failedSegments = 0;
+let uploadChain = Promise.resolve();
+let liveText = '';
+let segmentMime = '';
+let segmentExt = 'webm';
+
+// ---------- Mode tabs ----------
+function setMode(mode) {
+  if (liveState !== 'idle') return; // don't switch while a live session is running
+  const live = mode === 'live';
+  tabLive.classList.toggle('active', live);
+  tabUpload.classList.toggle('active', !live);
+  livePanel.classList.toggle('hidden', !live);
+  uploadPanel.classList.toggle('hidden', live);
+}
+tabUpload.addEventListener('click', () => setMode('upload'));
+tabLive.addEventListener('click', () => setMode('live'));
+
+// ---------- Small helpers ----------
+function updateLiveHint() { liveHint.textContent = SOURCE_HINTS[liveSource.value]; }
+
+function showSetupError(message) {
+  liveSetupError.textContent = message;
+  liveSetupError.classList.remove('hidden');
+}
+
+function friendlyMediaError(err) {
+  if (err && err.name === 'NotAllowedError') return 'Permission was denied. Allow access in the browser prompt and try again.';
+  if (err && err.name === 'NotFoundError') return 'No microphone was found on this device.';
+  return (err && err.message) || 'Could not start recording.';
+}
+
+function pickRecorderFormat() {
+  const options = [
+    ['audio/webm;codecs=opus', 'webm'],
+    ['audio/webm', 'webm'],
+    ['audio/mp4', 'mp4'],
+    ['audio/ogg;codecs=opus', 'ogg'],
+  ];
+  for (const [mime, ext] of options) {
+    if (MediaRecorder.isTypeSupported(mime)) return { mime, ext };
+  }
+  return { mime: '', ext: 'webm' };
+}
+
+function updateTimer() {
+  const s = Math.floor((Date.now() - startedAt) / 1000);
+  liveTimer.textContent =
+    String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+
+function sleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+
+function appendLiveText(text) {
+  const clean = (text || '').trim();
+  if (!clean) return;
+  liveText = liveText ? liveText + ' ' + clean : clean;
+  liveTranscript.textContent = liveText;
+  liveTranscript.scrollTop = liveTranscript.scrollHeight;
+}
+
+function showLiveWarning(message) {
+  liveWarning.textContent = message;
+  liveWarning.classList.remove('hidden');
+}
+
+function resetLiveUI() {
+  liveActive.classList.add('hidden');
+  liveSetup.classList.remove('hidden');
+  liveStartBtn.disabled = !hasRecorder;
+  liveStartBtn.textContent = 'Start live transcription';
+  liveTranscript.textContent = '';
+  liveWarning.classList.add('hidden');
+}
+
+function stopCapture() {
+  liveStreams.forEach((stream) => stream.getTracks().forEach((track) => track.stop()));
+  liveStreams = [];
+  if (liveAudioCtx) { liveAudioCtx.close().catch(() => {}); liveAudioCtx = null; }
+  recordStream = null;
+}
+
+// Called from pollStatus when a meeting finishes (no-op for normal uploads).
+function liveProcessingDone() {
+  if (liveState === 'idle') return;
+  liveState = 'idle';
+  liveMeetingId = null;
+  resetLiveUI();
+}
+
+// ---------- Capture ----------
+async function openAudioStream(source) {
+  let mic = null;
+  let tab = null;
+
+  if (source === 'mic' || source === 'both') {
+    mic = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true },
+    });
+    liveStreams.push(mic);
+  }
+
+  if (source === 'tab' || source === 'both') {
+    // Browsers require a video request here; we only record the audio track.
+    tab = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+    liveStreams.push(tab);
+    if (tab.getAudioTracks().length === 0) {
+      throw new Error('No tab audio was shared. Pick a browser tab and tick "Also share tab audio".');
+    }
+    // If the person clicks the browser's "Stop sharing" button, end the session cleanly.
+    tab.getTracks().forEach((track) => track.addEventListener('ended', () => {
+      if (liveState === 'live') endLive();
+    }));
+  }
+
+  if (source === 'mic') return mic;
+  if (source === 'tab') return new MediaStream(tab.getAudioTracks());
+
+  // Both: mix microphone and tab audio into one stream.
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  liveAudioCtx = new AudioCtx();
+  await liveAudioCtx.resume();
+  const destination = liveAudioCtx.createMediaStreamDestination();
+  liveAudioCtx.createMediaStreamSource(new MediaStream(mic.getAudioTracks())).connect(destination);
+  liveAudioCtx.createMediaStreamSource(new MediaStream(tab.getAudioTracks())).connect(destination);
+  return destination.stream;
+}
+
+// ---------- Segments ----------
+// A MediaRecorder only writes a valid file header at the start of a recording,
+// so each segment uses its own recorder. The next one starts before the
+// previous one stops, so no audio is lost between segments.
+function startRecorderCycle() {
+  const recorder = new MediaRecorder(recordStream, segmentMime ? { mimeType: segmentMime } : undefined);
+  const chunks = [];
+  recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  recorder.onstop = () => {
+    queueSegment(new Blob(chunks, { type: recorder.mimeType || segmentMime || 'audio/webm' }));
+  };
+  recorder.start();
+  return recorder;
+}
+
+function rotateRecorder() {
+  const previous = currentRecorder;
+  currentRecorder = startRecorderCycle();
+  previous.stop();
+}
+
+// Segments are sent one at a time, in order, so the transcript text stays in order.
+function queueSegment(blob) {
+  segmentIndex += 1;
+  const index = segmentIndex;
+  uploadChain = uploadChain.then(() => sendSegment(blob, index));
+}
+
+async function sendSegment(blob, index) {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const form = new FormData();
+      form.append('file', blob, `segment-${index}.${segmentExt}`);
+      const res = await fetch(`/api/live/${liveMeetingId}/segment`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: form,
+      });
+      if (handleAuthFailure(res.status)) return;
+      if (res.ok) {
+        const data = await res.json();
+        appendLiveText(data.text);
+        return;
+      }
+      if (res.status < 500) break; // a client error will not fix itself, don't retry
+    } catch (err) {
+      // network problem: fall through and retry once
+    }
+    await sleep(1000);
+  }
+  failedSegments += 1;
+  showLiveWarning(`${failedSegments} audio segment(s) could not be transcribed. The meeting continues.`);
+}
+
+// ---------- Start / end ----------
+async function startLive() {
+  liveSetupError.classList.add('hidden');
+  liveStartBtn.disabled = true;
+  liveStartBtn.textContent = 'Starting...';
+
+  try {
+    // Ask for audio first: if permission is denied, no session is created.
+    recordStream = await openAudioStream(liveSource.value);
+
+    const res = await fetch('/api/live', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ title: liveTitle.value.trim() || null }),
+    });
+    if (handleAuthFailure(res.status)) return;
+    if (!res.ok) throw new Error('Could not start the live session. Please try again.');
+    liveMeetingId = (await res.json()).id;
+  } catch (err) {
+    stopCapture();
+    resetLiveUI();
+    showSetupError(friendlyMediaError(err));
+    return;
+  }
+
+  const format = pickRecorderFormat();
+  segmentMime = format.mime;
+  segmentExt = format.ext;
+  segmentIndex = 0;
+  failedSegments = 0;
+  liveText = '';
+  uploadChain = Promise.resolve();
+
+  liveTranscript.innerHTML =
+    '<span class="live-empty">Listening... the first text appears after about 15 seconds.</span>';
+  liveWarning.classList.add('hidden');
+  liveSetup.classList.add('hidden');
+  liveActive.classList.remove('hidden');
+  liveEndBtn.disabled = false;
+  liveEndBtn.textContent = 'End meeting & summarize';
+  resultsCard.classList.add('hidden');
+  statusRow.classList.add('hidden');
+
+  liveState = 'live';
+  startedAt = Date.now();
+  updateTimer();
+  timerInterval = setInterval(updateTimer, 1000);
+  currentRecorder = startRecorderCycle();
+  segmentTimer = setInterval(rotateRecorder, SEGMENT_MS);
+}
+
+async function endLive() {
+  if (liveState !== 'live') return;
+  liveState = 'ending';
+  liveEndBtn.disabled = true;
+  liveEndBtn.textContent = 'Finishing...';
+  clearInterval(segmentTimer);
+  clearInterval(timerInterval);
+
+  // Stop the current recorder and wait until its final segment is queued.
+  await new Promise((resolve) => {
+    if (!currentRecorder || currentRecorder.state === 'inactive') return resolve();
+    currentRecorder.addEventListener('stop', resolve, { once: true });
+    currentRecorder.stop();
+  });
+  stopCapture();
+  await uploadChain; // wait for every segment to finish transcribing
+
+  try {
+    const res = await fetch(`/api/live/${liveMeetingId}/end`, { method: 'POST', headers: authHeaders() });
+    if (handleAuthFailure(res.status)) return;
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || 'Could not end the session.');
+    }
+  } catch (err) {
+    liveState = 'idle';
+    liveMeetingId = null;
+    resetLiveUI();
+    showSetupError(err.message);
+    return;
+  }
+
+  liveState = 'processing';
+  liveActive.classList.add('hidden');
+  resultsCard.classList.add('hidden');
+  statusRow.classList.remove('hidden');
+  setStatus('transcribed', 'Summarizing...');
+  pollStatus(liveMeetingId);
+}
+
+// ---------- Wiring ----------
+liveSource.addEventListener('change', updateLiveHint);
+liveStartBtn.addEventListener('click', startLive);
+liveEndBtn.addEventListener('click', endLive);
+
+window.addEventListener('beforeunload', (e) => {
+  if (liveState === 'live') { e.preventDefault(); e.returnValue = ''; }
+});
+
+if (!canShareTab) {
+  liveSource.querySelector('option[value="tab"]').disabled = true;
+  liveSource.querySelector('option[value="both"]').disabled = true;
+}
+if (!hasRecorder) {
+  liveStartBtn.disabled = true;
+  showSetupError('This browser cannot record audio. Try desktop Chrome or Edge.');
+}
+updateLiveHint();
 </script>
 </body>
 </html>
